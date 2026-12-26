@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#155eef">
+<title>UPUL EXPERIENCE – Home Expense POS</title>
+<style>
+:root{--blue:#155eef;--blue2:#eaf1ff;--ink:#172033;--muted:#667085;--line:#e5eaf2;--bg:#f5f8ff;--white:#fff;--red:#d92d20;--green:#067647}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans Sinhala",sans-serif}
+header{background:linear-gradient(120deg,#155eef,#3985ff);color:white;padding:22px 18px}
+.wrap{max-width:1100px;margin:auto;padding:0 14px}h1{font-size:23px;margin:0 0 5px}header p{margin:0;opacity:.9;font-size:13px}
+main{max-width:1100px;margin:18px auto;padding:0 14px}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px #152b4d08}
+h2{font-size:17px;margin:0 0 13px}.row{display:flex;gap:10px;flex-wrap:wrap}.field{flex:1;min-width:150px}label{display:block;font-size:13px;color:#475467;margin:0 0 6px}
+input,select,button{font:inherit}input,select{width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:9px;background:#fff;color:var(--ink)}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}button.secondary{background:var(--blue2);color:var(--blue)}button.danger{background:#fff0ef;color:var(--red)}button:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button{background:white;color:#344054;border:1px solid var(--line)}.tabs button.active{background:var(--blue);color:white}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.stat{background:#f7f9ff;border:1px solid var(--line);padding:13px;border-radius:12px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:21px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#475467;background:#f8faff}
+.tablewrap{overflow:auto}.status{font-size:12px;padding:6px 9px;border-radius:20px;background:#fff7e6;color:#93370d;display:inline-block}.status.ok{background:#ecfdf3;color:var(--green)}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}.notice{padding:10px 12px;border-radius:9px;background:#eff6ff;color:#1849a9;font-size:13px;margin-top:10px}.error{color:var(--red);font-size:13px;margin-top:8px}.homeTitle{font-weight:700;color:var(--blue);margin-bottom:9px}
+@media(max-width:600px){header{padding:18px 14px}h1{font-size:20px}.panel{padding:13px}button{padding:10px 12px}.field{min-width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>UPUL EXPERIENCE</h1><p>HOME EXPENSE POS · ගෘහ ආදායම් හා වියදම් කළමනාකරණය</p></div></header>
+<main>
+<section class="panel" id="authPanel">
+<h2>Cloud ගිණුමට පිවිසෙන්න</h2>
+<p class="muted">එකම ගිණුමෙන් දුරකථනයෙන් සහ පරිගණකයෙන් දත්ත සමමුහුර්ත කළ හැකිය.</p>
+<div class="row">
+<div class="field"><label>ඊමේල් ලිපිනය</label><input id="email" type="email" placeholder="name@example.com" autocomplete="username"></div>
+<div class="field"><label>මුරපදය</label><input id="password" type="password" placeholder="අවම අක්ෂර 6" autocomplete="current-password"></div>
+</div>
+<div class="actions"><button id="loginBtn">පිවිසෙන්න</button><button class="secondary" id="registerBtn">අලුත් ගිණුමක් සාදන්න</button></div>
+<div id="authMsg" class="error"></div>
+<div class="notice">දැනට Firebase ආරක්ෂිත සම්බන්ධතාව සකස් කරමින් පවතී. Cloud Sync ක්‍රියාත්මක වන්නේ Firebase Authentication සහ Firestore Rules සකස් කළ පසුය.</div>
+</section>
+
+<section id="app" class="hidden">
+<div class="panel row" style="align-items:center;justify-content:space-between">
+<div><strong id="signedIn"></strong><div class="muted" id="syncState">සම්බන්ධතාව පරීක්ෂා කරමින්...</div></div>
+<button class="secondary" id="logoutBtn">ඉවත් වන්න</button>
+</div>
+<div class="tabs">
+<button class="active" data-tab="dashboard">සාරාංශය</button><button data-tab="entry">ආදායම් / වියදම්</button><button data-tab="records">වාර්තා</button><button data-tab="categories">කාණ්ඩ</button>
+</div>
+<section id="dashboard" class="tabContent">
+<div class="cards">
+<div class="stat"><small>මුළු ආදායම</small><strong id="incomeTotal">රු. 0.00</strong></div>
+<div class="stat"><small>මුළු වියදම</small><strong id="expenseTotal">රු. 0.00</strong></div>
+<div class="stat"><small>ඉතිරිය</small><strong id="balanceTotal">රු. 0.00</strong></div>
+</div>
+<div class="panel" style="margin-top:14px"><h2>නිවස අනුව වියදම්</h2><div id="homeSummary" class="cards"></div></div>
+</section>
+<section id="entry" class="tabContent hidden">
+<div class="panel"><h2>නව ගනුදෙනුවක් ඇතුළත් කරන්න</h2>
+<div class="row">
+<div class="field"><label>වර්ගය</label><select id="kind"><option value="expense">වියදම</option><option value="income">ආදායම</option></select></div>
+<div class="field"><label>නිවස</label><select id="home"><option>කොටබෝ ගෙදර</option><option>කටුවැව ගෙදර</option></select></div>
+<div class="field"><label>දිනය</label><input id="date" type="date"></div>
+</div>
+<div class="row" style="margin-top:10px">
+<div class="field"><label>කාණ්ඩය</label><select id="category"></select></div>
+<div class="field"><label>මුදල (රු.)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
+<div class="field"><label>විස්තරය (අවශ්‍ය නම්)</label><input id="note" placeholder="විස්තරය"></div>
+</div><div class="actions"><button id="saveBtn">සුරකින්න</button></div><div id="entryMsg" class="error"></div>
+</div>
+</section>
+<section id="records" class="tabContent hidden">
+<div class="panel"><h2>ගනුදෙනු වාර්තා</h2><div class="row"><div class="field"><label>නිවස</label><select id="filterHome"><option value="">සියලු නිවාස</option><option>කොටබෝ ගෙදර</option><option>කටුවැව ගෙදර</option></select></div><div class="field"><label>වර්ගය</label><select id="filterKind"><option value="">සියල්ල</option><option value="income">ආදායම්</option><option value="expense">වියදම්</option></select></div></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>දිනය</th><th>නිවස</th><th>වර්ගය</th><th>කාණ්ඩය</th><th>මුදල</th><th>විස්තර</th><th></th></tr></thead><tbody id="recordsBody"></tbody></table></div></div>
+</section>
+<section id="categories" class="tabContent hidden">
+<div class="panel"><h2>අලුත් කාණ්ඩයක් එක් කරන්න</h2><div class="row"><div class="field"><label>නිවස</label><select id="catHome"><option>කොටබෝ ගෙදර</option><option>කටුවැව ගෙදර</option></select></div><div class="field"><label>කාණ්ඩයේ නම</label><input id="newCategory" placeholder="නව කාණ්ඩය"></div></div><div class="actions"><button id="addCategoryBtn">කාණ්ඩය එක් කරන්න</button></div><div id="categoryList" class="muted" style="margin-top:12px"></div></div>
+</section>
+</section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey:"AIzaSyBV95eT910FusUUWFeJhp25qZJGC4GXhcE",
+ authDomain:"upul-experience.firebaseapp.com",
+ projectId:"upul-experience",
+ storageBucket:"upul-experience.firebasestorage.app",
+ messagingSenderId:"267787685708",
+ appId:"1:267787685708:web:f5f3d07996e05e51b4c9e9"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const defaults={
+ "කොටබෝ ගෙදර":["දරුවගේ වියදම","ගෙදර ආහාර පානවලට වියදම්","චතුරිකාගේ අතට දෙන මුදල්","වෙනත් වියදම්","වෙනත් ආදායම්"],
+ "කටුවැව ගෙදර":["අම්මට දෙන වියදම","ගෙදර අනිත් වියදම්","මට වන වියදම්","වෙනත් වියදම්","වෙනත් ආදායම්"]
+};
+let data={records:[],categories:defaults},stopSync=null,user=null;
+const $=id=>document.getElementById(id), money=n=>"රු. "+Number(n||0).toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=new Date();$("date").value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+function message(id,t){$(id).textContent=t}
+function render(){
+ const inc=data.records.filter(x=>x.kind==="income").reduce((s,x)=>s+Number(x.amount),0), exp=data.records.filter(x=>x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0);
+ $("incomeTotal").textContent=money(inc);$("expenseTotal").textContent=money(exp);$("balanceTotal").textContent=money(inc-exp);
+ $("homeSummary").innerHTML=["කොටබෝ ගෙදර","කටුවැව ගෙදර"].map(h=>{let v=data.records.filter(x=>x.home===h&&x.kind==="expense").reduce((s,x)=>s+Number(x.amount),0);return `<div class="stat"><small>${h} – වියදම්</small><strong>${money(v)}</strong></div>`}).join("");
+ updateCategorySelect();renderRecords();renderCategories();
+}
+function updateCategorySelect(){let h=$("home").value, cats=data.categories[h]||[];$("category").innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join("")}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderRecords(){let h=$("filterHome").value,k=$("filterKind").value;let rows=data.records.filter(x=>(!h||x.home===h)&&(!k||x.kind===k)).sort((a,b)=>b.date.localeCompare(a.date));$("recordsBody").innerHTML=rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.home)}</td><td>${x.kind==="income"?"ආදායම":"වියදම"}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td><button class="danger" data-del="${esc(x.id)}">මකන්න</button></td></tr>`).join("")||'<tr><td colspan="7">තවම වාර්තා නැත.</td></tr>'}
+function renderCategories(){$("categoryList").innerHTML=Object.entries(data.categories).map(([h,cs])=>`<p><b>${esc(h)}:</b> ${cs.map(esc).join(" · ")}</p>`).join("")}
+async function saveCloud(){if(!user)throw Error("ගිණුමට පිවිස නැත");await setDoc(doc(db,"users",user.uid,"appdata","main"),data)}
+async function loadCloud(){let snap=await getDoc(doc(db,"users",user.uid,"appdata","main"));if(snap.exists()){let v=snap.data();data={records:Array.isArray(v.records)?v.records:[],categories:v.categories||defaults}}else{data={records:[],categories:defaults};await saveCloud()}render()}
+$("loginBtn").onclick=async()=>{try{message("authMsg","");await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){message("authMsg",friendly(e))}};
+$("registerBtn").onclick=async()=>{try{message("authMsg","");await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){message("authMsg",friendly(e))}};
+function friendly(e){return e.code==="auth/operation-not-allowed"?"Firebase Console හි Authentication > Sign-in method තුළ Email/Password සක්‍රිය කරන්න.":e.code==="auth/weak-password"?"මුරපදය අවම වශයෙන් අක්ෂර 6ක් විය යුතුය.":e.code==="permission-denied"?"Firestore Rules තවම සකස් කර නැත. ඊළඟ පියවරේ ඒවා සකස් කරමු.":e.message}
+onAuthStateChanged(auth,async u=>{user=u;if(stopSync){stopSync();stopSync=null}if(!u){$("authPanel").classList.remove("hidden");$("app").classList.add("hidden");return}
+ $("authPanel").classList.add("hidden");$("app").classList.remove("hidden");$("signedIn").textContent=u.email||"පිවිස ඇත";$("syncState").textContent="Cloud දත්ත ලබාගනිමින්...";
+ try{await loadCloud();stopSync=onSnapshot(doc(db,"users",u.uid,"appdata","main"),s=>{if(s.exists()){let v=s.data();data={records:Array.isArray(v.records)?v.records:[],categories:v.categories||defaults};render();$("syncState").textContent="Cloud Sync සම්බන්ධයි";}},e=>{$("syncState").textContent="Cloud Sync දෝෂයක්: "+e.message})}catch(e){$("syncState").textContent=friendly(e)}
+});
+$("logoutBtn").onclick=()=>signOut(auth);
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabContent").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="records")renderRecords()});
+$("home").onchange=updateCategorySelect;
+$("saveBtn").onclick=async()=>{let amount=Number($("amount").value);if(!(amount>0)){message("entryMsg","නිවැරදි මුදලක් ඇතුළත් කරන්න.");return}let rec={id:crypto.randomUUID(),kind:$("kind").value,home:$("home").value,date:$("date").value,category:$("category").value,amount,note:$("note").value.trim()};data.records.push(rec);try{await saveCloud();$("amount").value="";$("note").value="";message("entryMsg","දත්ත සුරැකුණා.");render()}catch(e){data.records.pop();message("entryMsg",friendly(e))}};
+$("addCategoryBtn").onclick=async()=>{let h=$("catHome").value,n=$("newCategory").value.trim();if(!n)return;if(!data.categories[h])data.categories[h]=[];if(data.categories[h].includes(n)){message("categoryList","මෙම කාණ්ඩය දැනටමත් ඇත.");return}data.categories[h].push(n);try{await saveCloud();$("newCategory").value="";render()}catch(e){data.categories[h].pop();message("categoryList",friendly(e))}};
+$("recordsBody").onclick=async e=>{let id=e.target.dataset.del;if(!id)return;let old=data.records;data.records=old.filter(x=>x.id!==id);try{await saveCloud();render()}catch(err){data.records=old;message("entryMsg",friendly(err))}};
+$("filterHome").onchange=renderRecords;$("filterKind").onchange=renderRecords;
+</script>
+</body></html>
