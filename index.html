@@ -46,7 +46,13 @@ function updateCategorySelect(){let cats=data.categories[$("home").value]||[];$(
 function updateSubcategorySelect(){let h=$("home").value,c=$("category").value,subs=((data.subcategories||{})[h]||{})[c]||[];$("subcategory").innerHTML=`<option value="">අනුකාණ්ඩයක් නැත</option>`+subs.map(x=>`<option>${esc(x)}</option>`).join("")}
 function updateParentCategorySelect(){let h=$("subCatHome").value,cats=data.categories[h]||[];$("parentCategory").innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join("")}function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderRecords(){let h=$("filterHome").value,k=$("filterKind").value,rows=data.records.filter(x=>(!h||x.home===h)&&(!k||x.kind===k)).sort((a,b)=>b.date.localeCompare(a.date));$("recordsBody").innerHTML=rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.home)}</td><td>${x.kind==="income"?"ආදායම":"වියදම"}</td><td>${esc(x.category)}</td><td>${esc(x.subcategory||"—")}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td><button class="danger" data-del="${esc(x.id)}">මකන්න</button></td></tr>`).join("")||'<tr><td colspan="8">තවම වාර්තා නැත.</td></tr>'}
-function renderCategories(){$("categoryList").innerHTML=Object.entries(data.categories).map(([h,cs])=>`<p><b>${esc(h)}:</b><br>${cs.map(c=>`<span>${esc(c)}${(((data.subcategories||{})[h]||{})[c]||[]).length?` <span class="subtle">→ ${(((data.subcategories||{})[h]||{})[c]||[]).map(esc).join(" · ")}</span>`:""}</span>`).join("<br>")}</p>`).join("")}
+function renderCategories(){
+ const homes=Object.keys(data.categories||{});
+ $("categoryList").innerHTML=homes.map(h=>`<div class="panel" style="padding:12px;margin-top:10px"><b>${esc(h)}</b>${(data.categories[h]||[]).map(c=>{
+  const subs=((data.subcategories||{})[h]||{})[c]||[];
+  return `<div style="border-top:1px solid var(--line);padding:10px 0;margin-top:8px"><div class="row" style="align-items:center;justify-content:space-between"><strong>${esc(c)}</strong><button class="danger" data-delete-category="1" data-home="${esc(h)}" data-category="${esc(c)}">කාණ්ඩය මකන්න</button></div>${subs.length?`<div style="margin:8px 0 0 12px">${subs.map(sub=>`<div class="row" style="align-items:center;justify-content:space-between;padding:5px 0"><span>↳ ${esc(sub)}</span><button class="danger" data-delete-subcategory="1" data-home="${esc(h)}" data-category="${esc(c)}" data-subcategory="${esc(sub)}">අනුකාණ්ඩය මකන්න</button></div>`).join("")}</div>`:'<div class="subtle" style="margin:6px 0 0 12px">අනුකාණ්ඩ නැත.</div>'}</div>`;
+ }).join("")}</div>`).join("")||'<p class="muted">කාණ්ඩ නැත.</p>';
+}
 function renderMonthlyReport(){
  const year=Number($("monthYear").value),month=Number($("monthNumber").value),home=$("monthHome").value;
  if(!year||!month)return;
@@ -121,6 +127,27 @@ $("saveBtn").onclick=async()=>{let amount=Number($("amount").value);if(!(amount>
 $("addCategoryBtn").onclick=async()=>{let h=$("catHome").value,n=$("newCategory").value.trim();if(!n)return;if(!data.categories[h])data.categories[h]=[];if(data.categories[h].includes(n)){message("categoryList","මෙම කාණ්ඩය දැනටමත් ඇත.");return}data.categories[h].push(n);try{await saveCloud();$("newCategory").value="";render()}catch(e){data.categories[h].pop();message("categoryList",friendly(e))}};
 
 $("addSubcategoryBtn").onclick=async()=>{const h=$("subCatHome").value,c=$("parentCategory").value,n=$("newSubcategory").value.trim();if(!c||!n)return;data.subcategories=data.subcategories||{};data.subcategories[h]=data.subcategories[h]||{};data.subcategories[h][c]=data.subcategories[h][c]||[];if(data.subcategories[h][c].includes(n)){message("categoryList","මෙම අනුකාණ්ඩය දැනටමත් ඇත.");return}data.subcategories[h][c].push(n);try{await saveCloud();$("newSubcategory").value="";render()}catch(e){data.subcategories[h][c].pop();message("categoryList",friendly(e))}};
+$("categoryList").onclick=async e=>{
+ const b=e.target.closest("button[data-delete-category],button[data-delete-subcategory]");if(!b)return;
+ const h=b.dataset.home,c=b.dataset.category,sub=b.dataset.subcategory;
+ if(b.dataset.deleteSubcategory){
+  const used=data.records.some(r=>r.home===h&&r.category===c&&(r.subcategory||"")===sub);
+  if(used){message("categoryList","මෙම අනුකාණ්ඩයට ගනුදෙනු වාර්තා තිබෙන නිසා මකා දැමිය නොහැක. පැරණි වාර්තා ආරක්ෂා කර ඇත.");return}
+  if(!confirm(`"${sub}" අනුකාණ්ඩය මකා දමන්නද?`))return;
+  const old=[...(data.subcategories?.[h]?.[c]||[])];
+  data.subcategories[h][c]=old.filter(x=>x!==sub);
+  try{await saveCloud();render()}catch(err){data.subcategories[h][c]=old;message("categoryList",friendly(err))}
+ }else{
+  const hasRecords=data.records.some(r=>r.home===h&&r.category===c);
+  const hasSubs=((data.subcategories||{})[h]||{})[c]||[];
+  if(hasRecords){message("categoryList","මෙම කාණ්ඩයට ගනුදෙනු වාර්තා තිබෙන නිසා මකා දැමිය නොහැක. පැරණි වාර්තා ආරක්ෂා කර ඇත.");return}
+  if(hasSubs.length){message("categoryList","පළමුව මෙම කාණ්ඩයේ අනුකාණ්ඩ මකා දමන්න.");return}
+  if(!confirm(`"${c}" කාණ්ඩය මකා දමන්නද?`))return;
+  const old=[...(data.categories[h]||[])];
+  data.categories[h]=old.filter(x=>x!==c);
+  try{await saveCloud();render()}catch(err){data.categories[h]=old;message("categoryList",friendly(err))}
+ }
+};
 $("showMonthlyBtn").onclick=renderMonthlyReport;["monthHome","monthYear","monthNumber"].forEach(id=>$(id).onchange=renderMonthlyReport);$("monthlyDailyBody").onclick=e=>{const d=e.target.dataset.day;if(d)showMonthlyDay(d)};$("monthlyCategoryBody").onclick=e=>{const b=e.target.closest("button[data-subhome]");if(b)showMonthlySubcategoryDays(b.dataset.subhome,b.dataset.subcat,b.dataset.subname)};$("monthlySubcategoryDailyDetails").onclick=e=>{const b=e.target.closest("button[data-subday]");if(b)showMonthlySubcategoryDay(b.dataset.subday,b.dataset.subdayhome,b.dataset.subdaycat,b.dataset.subdayname)};
 $("recordsBody").onclick=async e=>{let id=e.target.dataset.del;if(!id)return;let old=data.records;data.records=old.filter(x=>x.id!==id);try{await saveCloud();render()}catch(err){data.records=old;message("entryMsg",friendly(err))}};$("filterHome").onchange=renderRecords;$("filterKind").onchange=renderRecords;$("refreshBackupsBtn").onclick=listBackups;
 $("backupBody").onclick=async e=>{
